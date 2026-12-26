@@ -1,0 +1,29 @@
+{
+  "spec_version": "0.1.0-mvp",
+  "links": {
+    "housing_help": {
+      "label": "Housing Help Peer",
+      "manifest_url": "/peers/housing/agent-manifest.json",
+      "network_id": "housing_help",
+      "trust_tier": "verified-federated",
+      "requested_scopes": ["city_area", "household_size", "urgency_level", "rent_status"],
+      "description": "Emergency shelter intake, rental assistance programs, and eviction prevention timelines."
+    },
+    "legal_aid": {
+      "label": "Legal Aid Peer",
+      "manifest_url": "/peers/legal/agent-manifest.json",
+      "network_id": "legal_aid",
+      "trust_tier": "verified-federated",
+      "requested_scopes": ["city_area", "notice_type", "urgency_level"],
+      "description": "Tenant rights guidance, notice response checklists, and free legal clinic referrals."
+    },
+    "food_relief": {
+      "label": "Food & Relief Peer",
+      "manifest_url": "/peers/relief/agent-manifest.json",
+      "network_id": "food_relief",
+      "trust_tier": "verified-federated",
+      "requested_scopes": ["city_area", "household_size", "dietary_needs"],
+      "description": "Nearby community food banks, meal schedules, and rapid cash/benefit eligibility."
+    }
+  }
+}

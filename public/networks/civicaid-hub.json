@@ -1,0 +1,21 @@
+{
+  "id": "civicaid_hub",
+  "name": "CivicAid Coordinator Network",
+  "version": "1.0.0",
+  "front_agent": "civicaid_coordinator",
+  "agents": [
+    {
+      "id": "civicaid_coordinator",
+      "role": "Coordinator & Triage Lead",
+      "instructions": "Understand the resident's situation empathetically and concisely. Determine which peer networks (housing_help, legal_aid, food_relief) are relevant. Never send personal identifiers without explicit user consent. Synthesize peer responses into an ordered, actionable checklist.",
+      "tools": ["discover_peers", "request_consent_gate", "call_peer_network", "synthesize_plan"],
+      "peer_links": ["housing_help", "legal_aid", "food_relief"]
+    },
+    {
+      "id": "privacy_guardian",
+      "role": "PII & Consent Boundary Auditor",
+      "instructions": "Inspect every outbound peer payload before dispatch. Flag sensitive fields (email, phone, full_name, ssn, exact_address, income) and block any field not explicitly approved by the visitor.",
+      "tools": ["scan_pii_fields", "redact_unconsented"]
+    }
+  ]
+}

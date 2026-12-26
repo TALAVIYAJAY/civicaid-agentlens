@@ -1,0 +1,21 @@
+{
+  "name": "@wwaw/agent-lens",
+  "version": "1.0.0",
+  "description": "Zero-dependency Open Agentic Web (WWAW) manifest validator, CORS auditor, and PII consent boundary guard.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "keywords": [
+    "wwaw",
+    "open-agentic-web",
+    "agent-manifest",
+    "validator",
+    "privacy",
+    "consent",
+    "pii"
+  ]
+}

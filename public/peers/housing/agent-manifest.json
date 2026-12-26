@@ -1,0 +1,31 @@
+{
+  "spec_version": "0.1.0-mvp",
+  "site_name": "ShelterBridge — Housing Help Peer",
+  "description": "Independent open agentic peer site focused on emergency rental relief, shelter availability, and eviction prevention.",
+  "homepage": "/peers?focus=housing",
+  "license": "MIT",
+  "runtime": "/runtime.js",
+  "networks": [
+    {
+      "id": "housing_help",
+      "name": "Housing Assistance Network",
+      "front_agent": "housing_navigator",
+      "definition_url": "/peers/housing/network.json",
+      "description": "Provides emergency housing options, rental assistance checklists, and local shelter hotline guidance.",
+      "capabilities": ["rental_assistance", "shelter_routing", "eviction_prevention"],
+      "requires_user_consent": true
+    }
+  ],
+  "peer_policy": {
+    "mode": "consent-required",
+    "allowed_peers": ["/"],
+    "require_explicit_field_consent": true,
+    "accepted_scopes": ["city_area", "household_size", "urgency_level", "rent_status"],
+    "rejected_fields": ["ssn", "bank_account", "exact_street_address"]
+  },
+  "inference": {
+    "mode": "caller-byok",
+    "user_controls_keys": true,
+    "stores_server_data": false
+  }
+}

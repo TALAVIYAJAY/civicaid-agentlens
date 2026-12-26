@@ -1,0 +1,31 @@
+{
+  "spec_version": "0.1.0-mvp",
+  "site_name": "FairRent — Legal Aid Peer",
+  "description": "Independent open agentic peer site offering plain-language tenant rights guidance, notice response steps, and free legal clinic referrals.",
+  "homepage": "/peers?focus=legal",
+  "license": "MIT",
+  "runtime": "/runtime.js",
+  "networks": [
+    {
+      "id": "legal_aid",
+      "name": "Tenant Rights & Legal Aid Network",
+      "front_agent": "tenant_rights_guide",
+      "definition_url": "/peers/legal/network.json",
+      "description": "Explains tenant protections, eviction notice response deadlines, and how to connect with free legal clinics.",
+      "capabilities": ["tenant_rights", "notice_triage", "legal_clinic_referral"],
+      "requires_user_consent": true
+    }
+  ],
+  "peer_policy": {
+    "mode": "consent-required",
+    "allowed_peers": ["/"],
+    "require_explicit_field_consent": true,
+    "accepted_scopes": ["city_area", "notice_type", "urgency_level"],
+    "rejected_fields": ["ssn", "immigration_status", "full_legal_case_number"]
+  },
+  "inference": {
+    "mode": "caller-byok",
+    "user_controls_keys": true,
+    "stores_server_data": false
+  }
+}

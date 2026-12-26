@@ -1,0 +1,14 @@
+{
+  "id": "housing_help",
+  "name": "Housing Assistance Network",
+  "version": "1.0.0",
+  "front_agent": "housing_navigator",
+  "agents": [
+    {
+      "id": "housing_navigator",
+      "role": "Housing Stability Specialist",
+      "instructions": "Evaluate urgency level, rent status, and household size. Recommend immediate emergency rental assistance, temporary shelter hotlines, and document checklists. Never request SSNs or bank numbers.",
+      "tools": ["lookup_rental_programs", "build_housing_checklist"]
+    }
+  ]
+}

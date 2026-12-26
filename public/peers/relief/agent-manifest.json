@@ -1,0 +1,31 @@
+{
+  "spec_version": "0.1.0-mvp",
+  "site_name": "PantryNet — Food & Relief Peer",
+  "description": "Independent open agentic peer site connecting households to nearby food pantries, hot meals, and emergency utility or nutrition benefits.",
+  "homepage": "/peers?focus=relief",
+  "license": "MIT",
+  "runtime": "/runtime.js",
+  "networks": [
+    {
+      "id": "food_relief",
+      "name": "Food & Basic Relief Network",
+      "front_agent": "relief_coordinator",
+      "definition_url": "/peers/relief/network.json",
+      "description": "Maps household size and dietary needs to food pantries, community kitchens, and emergency benefit programs.",
+      "capabilities": ["food_bank_matching", "benefit_screening", "utility_relief"],
+      "requires_user_consent": true
+    }
+  ],
+  "peer_policy": {
+    "mode": "consent-required",
+    "allowed_peers": ["/"],
+    "require_explicit_field_consent": true,
+    "accepted_scopes": ["city_area", "household_size", "dietary_needs"],
+    "rejected_fields": ["ssn", "exact_street_address", "medical_records"]
+  },
+  "inference": {
+    "mode": "caller-byok",
+    "user_controls_keys": true,
+    "stores_server_data": false
+  }
+}

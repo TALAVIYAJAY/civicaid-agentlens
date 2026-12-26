@@ -1,0 +1,52 @@
+{
+  "spec_version": "0.1.0-mvp",
+  "site_name": "CivicAid Hub",
+  "description": "A privacy-first federated Open Agentic Web site that helps residents coordinate housing, legal aid, and food/relief guidance through consent-gated peer agent consultations directly in the browser.",
+  "homepage": "/",
+  "license": "MIT",
+  "runtime": "/runtime.js",
+  "links_file": "/links.json",
+  "networks": [
+    {
+      "id": "civicaid_hub",
+      "name": "CivicAid Coordinator Network",
+      "front_agent": "civicaid_coordinator",
+      "definition_url": "/networks/civicaid-hub.json",
+      "description": "Interprets a visitor's situation once, selects relevant public-service peer networks, enforces PII consent gates, and synthesizes a clear step-by-step action plan.",
+      "capabilities": [
+        "needs_triage",
+        "peer_discovery",
+        "consent_gated_delegation",
+        "action_plan_synthesis"
+      ],
+      "requires_user_consent": true
+    }
+  ],
+  "peer_policy": {
+    "mode": "consent-required",
+    "allowed_peers": [
+      "/peers/housing",
+      "/peers/legal",
+      "/peers/relief"
+    ],
+    "require_explicit_field_consent": true,
+    "allow_external_discovery": true,
+    "pii_redaction_default": true
+  },
+  "inference": {
+    "mode": "byok-with-hosted-demo",
+    "supported_providers": [
+      "hosted-gemini",
+      "gemini",
+      "otari",
+      "openai",
+      "demo-offline"
+    ],
+    "user_controls_keys": true,
+    "stores_server_data": false
+  },
+  "contact": {
+    "repository": "https://github.com/jaytalaviya/civicaid-agentlens",
+    "maintainer": "Jay Talaviya"
+  }
+}
