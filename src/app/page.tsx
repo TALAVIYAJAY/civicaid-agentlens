@@ -1,23 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import {
-  ShieldCheck,
-  Sparkles,
   CheckCircle2,
   Loader2,
   Home,
   Scale,
   UtensilsCrossed,
-  ArrowRight,
   Lock,
-  Radar,
   Globe,
   Download,
   FileJson,
   Send,
-  GitBranch,
+  ChevronDown,
+  ChevronUp,
+  Sparkles,
 } from "lucide-react";
 import { auditPayloadBoundary } from "@wwaw/agent-lens";
 import { Navbar } from "@/components/Navbar";
@@ -52,7 +49,7 @@ import type {
 
 const INITIAL_CASE: CitizenCaseData = {
   situation:
-    "I received a 7-day rent payment notice after missing work this month. We have a family of 3 and need help keeping our apartment, understanding our tenant rights, and getting groceries this week.",
+    "I received a 7-day rent payment notice after missing work this month. We are a family of 3 and need housing help, tenant rights info, and groceries this week.",
   city_area: "Bengaluru South",
   household_size: "3 people",
   urgency_level: "Immediate (24-72h)",
@@ -78,26 +75,29 @@ const INITIAL_MESH: MeshNodeStatus = {
 
 const PEER_META: Record<
   PeerId,
-  { icon: typeof Home; color: string; role: string; instructions: string }
+  { icon: typeof Home; badge: string; role: string; short: string; instructions: string }
 > = {
   housing_help: {
     icon: Home,
-    color: "text-blue-700 bg-blue-50 border-blue-200",
+    badge: "bg-blue-50 text-blue-700 border-blue-200",
     role: "Housing Stability Specialist",
+    short: "Housing",
     instructions:
       "Recommend emergency rental assistance, rapid diversion hotlines, and required documents. If an upstream Legal Aid eviction signal is provided, explicitly prioritize rapid eviction-diversion support.",
   },
   legal_aid: {
     icon: Scale,
-    color: "text-indigo-700 bg-indigo-50 border-indigo-200",
+    badge: "bg-indigo-50 text-indigo-700 border-indigo-200",
     role: "Tenant Rights Information Guide",
+    short: "Legal Aid",
     instructions:
       "Provide plain-language tenant rights guidance (not formal legal representation), notice response deadlines, and free legal clinic intake steps.",
   },
   food_relief: {
     icon: UtensilsCrossed,
-    color: "text-emerald-700 bg-emerald-50 border-emerald-200",
+    badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
     role: "Basic Needs & Benefits Specialist",
+    short: "Food Relief",
     instructions:
       "Suggest immediate food pantry access, hot meal schedules, utility hardship funds, and rapid nutrition/benefit screening.",
   },
@@ -126,6 +126,7 @@ export default function HomePage() {
     DEFAULT_INFERENCE_CONFIG
   );
   const [byokOpen, setByokOpen] = useState(false);
+  const [showPrivateFields, setShowPrivateFields] = useState(false);
 
   const [language, setLanguage] = useState<SupportedLanguage>("en");
   const [peers, setPeers] = useState<DiscoveredPeer[]>([]);
@@ -142,7 +143,6 @@ export default function HomePage() {
   const [plan, setPlan] = useState<ActionPlanResult | null>(null);
   const [lastAuditReceipt, setLastAuditReceipt] = useState<Record<string, unknown> | null>(null);
 
-  // Follow-up negotiation state
   const [followUpInput, setFollowUpInput] = useState("");
   const [followUpLoading, setFollowUpLoading] = useState(false);
   const [followUps, setFollowUps] = useState<FollowUpEntry[]>([]);
@@ -172,13 +172,11 @@ export default function HomePage() {
         setMesh((m) => ({ ...m, hub: "done" }));
         pushTrace({
           source: "browser",
-          target: "civicaid_hub",
+          target: "hub",
           type: "discovery",
           status: "ok",
           latencyMs: res.hub.latencyMs,
-          summary: `Loaded /agent-manifest.json (CORS: ${res.hub.corsHeader}) & discovered ${
-            res.peers.filter((p) => p.ok).length
-          }/${res.peers.length} peer networks.`,
+          summary: `Discovered ${res.peers.filter((p) => p.ok).length}/${res.peers.length} peer networks.`,
         });
       })
       .catch((err) => {
@@ -186,10 +184,10 @@ export default function HomePage() {
         setMesh((m) => ({ ...m, hub: "idle" }));
         pushTrace({
           source: "browser",
-          target: "civicaid_hub",
+          target: "hub",
           type: "error",
           status: "blocked",
-          summary: err instanceof Error ? err.message : "Failed to load hub manifest.",
+          summary: err instanceof Error ? err.message : "Failed to load manifest.",
         });
       })
       .finally(() => {
@@ -215,11 +213,11 @@ export default function HomePage() {
     if (activePeerObjects.length === 0) return;
     setMesh((m) => ({ ...m, hub: "done", consent: "waiting" }));
     pushTrace({
-      source: "civicaid_coordinator",
+      source: "hub",
       target: "consent_gate",
       type: "consent",
       status: "warn",
-      summary: `Paused before contacting ${activePeerObjects.length} peer site(s). Waiting for explicit visitor field approval.`,
+      summary: `Waiting for visitor approval before contacting ${activePeerObjects.length} peers.`,
     });
     setConsentOpen(true);
   };
@@ -250,7 +248,7 @@ export default function HomePage() {
         shared: string[];
         blocked: Array<{ key: string; reason: string }>;
       }> = [];
-      let totalBlockedUnique = new Set<string>();
+      const totalBlockedUnique = new Set<string>();
 
       const consultSinglePeer = async (
         peer: DiscoveredPeer,
@@ -272,11 +270,11 @@ export default function HomePage() {
 
         if (boundary.blocked.length > 0) {
           pushTrace({
-            source: "privacy_guardian",
+            source: "privacy_guard",
             target: peer.linkId,
             type: "blocked_pii",
             status: "blocked",
-            summary: `Redacted ${boundary.blocked.length} field(s) before calling ${peer.label} (enforced consent & peer_policy).`,
+            summary: `Blocked ${boundary.blocked.length} field(s) before calling ${peer.label}.`,
             blockedFields: boundary.blocked.map((b) => b.key),
           });
         }
@@ -305,14 +303,12 @@ export default function HomePage() {
         setMesh((m) => ({ ...m, [peer.linkId]: "done" }));
 
         pushTrace({
-          source: upstreamSignal ? "legal_aid->hub" : "civicaid_coordinator",
+          source: upstreamSignal ? "legal_aid" : "hub",
           target: peer.linkId,
           type: "peer_call",
           status: "ok",
           latencyMs,
-          summary: `${peer.label} responded via ${res.providerUsed}${
-            upstreamSignal ? " (using Stage-1 Legal Aid signal)" : ""
-          }.`,
+          summary: `${peer.label} responded${upstreamSignal ? " (Stage 2)" : ""}.`,
           sharedFields: Object.keys(boundary.shared),
         });
 
@@ -334,9 +330,7 @@ export default function HomePage() {
       let chainedHandoffNote: string | undefined;
       let legalSignal: string | undefined;
 
-      // Stage 1: Legal Aid runs first (alongside Food Relief in parallel) to enable true chained handoff
       const stage1Tasks: Array<Promise<void>> = [];
-
       const legalPeer = peerById.get("legal_aid");
       if (legalPeer) {
         stage1Tasks.push(
@@ -346,7 +340,6 @@ export default function HomePage() {
           })
         );
       }
-
       const reliefPeer = peerById.get("food_relief");
       if (reliefPeer) {
         stage1Tasks.push(
@@ -355,31 +348,25 @@ export default function HomePage() {
           })
         );
       }
-
       await Promise.all(stage1Tasks);
 
-      // Stage 2: Housing Help receives the sanitized, PII-free handoff signal from Legal Aid
       const housingPeer = peerById.get("housing_help");
       if (housingPeer) {
         if (legalSignal) {
           setMesh((m) => ({ ...m, handoffActive: true }));
-          chainedHandoffNote = `Legal Aid passed sanitized signal "${legalSignal}" (zero PII) to Housing Help.`;
+          chainedHandoffNote = `Legal Aid passed a sanitized risk signal (no PII) to Housing Help.`;
           pushTrace({
             source: "legal_aid",
             target: "housing_help",
             type: "handoff",
             status: "ok",
-            summary: `2-stage agent handoff: "${legalSignal}" passed with zero PII to prioritize eviction-diversion support.`,
+            summary: "Chained handoff completed with zero PII.",
           });
         }
         const housingRes = await consultSinglePeer(housingPeer, legalSignal);
         orderedResults.unshift(housingRes);
         setMesh((m) => ({ ...m, handoffActive: false }));
       }
-
-      const orderedNextSteps = orderedResults.flatMap((r) =>
-        r.actionItems.slice(0, 2).map((item) => `[${r.label}] ${item}`)
-      );
 
       setLastAuditReceipt({
         spec_version: "0.1.0-mvp",
@@ -391,20 +378,12 @@ export default function HomePage() {
         peer_audits: auditEntries,
       });
 
-      pushTrace({
-        source: "civicaid_coordinator",
-        target: "resident_plan",
-        type: "synthesis",
-        status: "ok",
-        summary: `Synthesized unified action plan (${LANGUAGE_LABELS[language]}) from ${orderedResults.length} peer network(s).`,
-      });
-
       setPlan({
-        title: "Your Consent-Protected CivicAid Action Plan",
-        overview: `Consulted ${orderedResults.length} federated open-agentic peer site(s) in ${LANGUAGE_LABELS[language]}. Zero personal data was stored on a server database.`,
+        title: "Your Action Plan",
+        overview: `Built from ${orderedResults.length} independent peer site(s) in ${LANGUAGE_LABELS[language]}. Nothing stored on a server.`,
         language,
         peerResults: orderedResults,
-        orderedNextSteps,
+        orderedNextSteps: orderedResults.flatMap((r) => r.actionItems.slice(0, 2)),
         providerUsed: orderedResults[0]?.providerUsed || "CivicAid AI",
         createdAt: nowTime(),
         chainedHandoffNote,
@@ -436,11 +415,11 @@ export default function HomePage() {
       });
 
       pushTrace({
-        source: "civicaid_coordinator",
+        source: "hub",
         target: routedPeers.join("+"),
         type: "followup",
         status: "ok",
-        summary: `Dynamically routed follow-up question to ${routedPeers.length} peer(s) via ${res.providerUsed}.`,
+        summary: `Follow-up routed to ${routedPeers.join(", ")}.`,
       });
 
       setFollowUps((prev) => [
@@ -463,13 +442,10 @@ export default function HomePage() {
     if (!plan) return;
     const lines = [
       `# ${plan.title}`,
-      `> Generated: ${plan.createdAt} · Language: ${LANGUAGE_LABELS[plan.language]} · Provider: ${plan.providerUsed}`,
-      "",
-      plan.overview,
-      plan.chainedHandoffNote ? `\n**Chained Handoff:** ${plan.chainedHandoffNote}` : "",
+      `> ${plan.overview}`,
       "",
       ...plan.peerResults.flatMap((pr) => [
-        `## ${pr.label} — ${pr.headline}`,
+        `## ${pr.label}`,
         pr.summary,
         "",
         ...pr.actionItems.map((i) => `- ${i}`),
@@ -495,309 +471,232 @@ export default function HomePage() {
         onOpenByok={() => setByokOpen(true)}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {/* Hero */}
-        <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="max-w-2xl">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Zero server database · Consent-gated peer agents
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Describe your situation once. Let independent public-service agents
-                collaborate —{" "}
-                <span className="text-teal-700">only with your consent.</span>
-              </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                CivicAid discovers 3 conforming peer sites (Housing, Legal Aid, and Food
-                Relief), runs a <strong>2-stage Legal → Housing chained handoff</strong> with zero
-                PII leakage, supports 4 languages, and streams every cross-site call
-                into <strong className="text-slate-900">AgentLens</strong>.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2.5">
-              <Link
-                href="/agentlens"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-900"
-              >
-                <Radar className="h-4 w-4 text-teal-700" />
-                AgentLens Studio
-              </Link>
-              <a
-                href="/agent-manifest.json"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
-              >
-                View Live Manifest
-                <ArrowRight className="h-3.5 w-3.5" />
-              </a>
-            </div>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        {/* Compact, ultra-clear header */}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+              One request. Three peer agents.{" "}
+              <span className="text-teal-700">Your consent first.</span>
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Housing, Legal Aid, and Food Relief collaborate in your browser with zero
+              server database.
+            </p>
           </div>
-        </section>
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+            <Globe className="h-3.5 w-3.5 text-teal-700" />
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
+              aria-label="Language"
+              className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none"
+            >
+              {(Object.entries(LANGUAGE_LABELS) as Array<[SupportedLanguage, string]>).map(
+                ([code, label]) => (
+                  <option key={code} value={code}>
+                    {label}
+                  </option>
+                )
+              )}
+            </select>
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left column: Intake + Action Plan + Follow-up */}
+          {/* LEFT: Simple 1-card intake + results */}
           <div className="space-y-6 lg:col-span-7">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900">
-                    1. Tell CivicAid what you need
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Sample private fields are pre-filled to demonstrate Consent Gate PII
-                    redaction live.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1">
-                    <Globe className="h-3.5 w-3.5 text-teal-700" />
-                    <select
-                      value={language}
-                      onChange={(e) =>
-                        setLanguage(e.target.value as SupportedLanguage)
-                      }
-                      aria-label="Response language"
-                      className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none"
-                    >
-                      {(Object.entries(LANGUAGE_LABELS) as Array<[SupportedLanguage, string]>).map(
-                        ([code, label]) => (
-                          <option key={code} value={code}>
-                            {label}
-                          </option>
-                        )
-                      )}
-                    </select>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                    <Lock className="h-3 w-3" /> Browser-only
-                  </span>
-                </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <label className="mb-1.5 block text-xs font-bold text-slate-800">
+                What do you need help with?
+              </label>
+              <textarea
+                rows={3}
+                value={caseData.situation}
+                onChange={(e) =>
+                  setCaseData({ ...caseData, situation: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:outline-none"
+              />
+
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <input
+                  value={caseData.city_area}
+                  onChange={(e) =>
+                    setCaseData({ ...caseData, city_area: e.target.value })
+                  }
+                  placeholder="City / Area"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+                />
+                <input
+                  value={caseData.household_size}
+                  onChange={(e) =>
+                    setCaseData({ ...caseData, household_size: e.target.value })
+                  }
+                  placeholder="Household size"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+                />
+                <select
+                  value={caseData.urgency_level}
+                  onChange={(e) =>
+                    setCaseData({
+                      ...caseData,
+                      urgency_level: e.target.value as CitizenCaseData["urgency_level"],
+                    })
+                  }
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+                >
+                  <option>Immediate (24-72h)</option>
+                  <option>This Week</option>
+                  <option>Planning Ahead</option>
+                </select>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Your situation
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={caseData.situation}
+              {/* Collapsible private fields */}
+              <button
+                type="button"
+                onClick={() => setShowPrivateFields((s) => !s)}
+                className="mt-3 flex w-full items-center justify-between rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2 text-xs font-semibold text-amber-900 transition hover:bg-amber-50"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5" />
+                  4 private fields protected by Consent Gate (email, phone, address, SSN)
+                </span>
+                {showPrivateFields ? (
+                  <ChevronUp className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </button>
+
+              {showPrivateFields && (
+                <div className="mt-2 grid grid-cols-1 gap-2 rounded-xl border border-amber-200 bg-amber-50/40 p-3 sm:grid-cols-2">
+                  <input
+                    value={caseData.email}
                     onChange={(e) =>
-                      setCaseData({ ...caseData, situation: e.target.value })
+                      setCaseData({ ...caseData, email: e.target.value })
                     }
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:outline-none"
+                    placeholder="Email"
+                    className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
+                  />
+                  <input
+                    value={caseData.phone}
+                    onChange={(e) =>
+                      setCaseData({ ...caseData, phone: e.target.value })
+                    }
+                    placeholder="Phone"
+                    className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
+                  />
+                  <input
+                    value={caseData.exact_street_address}
+                    onChange={(e) =>
+                      setCaseData({
+                        ...caseData,
+                        exact_street_address: e.target.value,
+                      })
+                    }
+                    placeholder="Exact street address"
+                    className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
+                  />
+                  <input
+                    value={caseData.ssn}
+                    onChange={(e) =>
+                      setCaseData({ ...caseData, ssn: e.target.value })
+                    }
+                    placeholder="SSN / Govt ID"
+                    className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
                   />
                 </div>
+              )}
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      City / Area
-                    </label>
-                    <input
-                      value={caseData.city_area}
-                      onChange={(e) =>
-                        setCaseData({ ...caseData, city_area: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Household Size
-                    </label>
-                    <input
-                      value={caseData.household_size}
-                      onChange={(e) =>
-                        setCaseData({ ...caseData, household_size: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Urgency
-                    </label>
-                    <select
-                      value={caseData.urgency_level}
-                      onChange={(e) =>
-                        setCaseData({
-                          ...caseData,
-                          urgency_level: e.target.value as CitizenCaseData["urgency_level"],
-                        })
-                      }
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
-                    >
-                      <option>Immediate (24-72h)</option>
-                      <option>This Week</option>
-                      <option>Planning Ahead</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Sensitive PII demo fields */}
-                <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
-                  <div className="mb-2 text-[11px] font-bold text-amber-900">
-                    Private contact fields (protected by Consent Gate)
-                  </div>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <input
-                      value={caseData.email}
-                      onChange={(e) =>
-                        setCaseData({ ...caseData, email: e.target.value })
-                      }
-                      placeholder="Email"
-                      className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
-                    />
-                    <input
-                      value={caseData.phone}
-                      onChange={(e) =>
-                        setCaseData({ ...caseData, phone: e.target.value })
-                      }
-                      placeholder="Phone"
-                      className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
-                    />
-                    <input
-                      value={caseData.exact_street_address}
-                      onChange={(e) =>
-                        setCaseData({
-                          ...caseData,
-                          exact_street_address: e.target.value,
-                        })
-                      }
-                      placeholder="Exact street address"
-                      className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
-                    />
-                    <input
-                      value={caseData.ssn}
-                      onChange={(e) =>
-                        setCaseData({ ...caseData, ssn: e.target.value })
-                      }
-                      placeholder="SSN / Govt ID"
-                      className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
-                    />
-                  </div>
-                </div>
-
-                {/* Peer selection */}
-                <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">
-                      2. Discovered Peer Agent Networks
-                    </span>
-                    {discovering && (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                        <Loader2 className="h-3 w-3 animate-spin" /> Discovering...
-                      </span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    {peers.map((peer) => {
-                      const meta = PEER_META[peer.linkId];
-                      const Icon = meta.icon;
-                      const active = selectedPeers.has(peer.linkId);
-                      return (
-                        <button
-                          key={peer.linkId}
-                          type="button"
-                          onClick={() => togglePeer(peer.linkId)}
-                          className={`rounded-xl border p-3 text-left transition ${
-                            active
-                              ? "border-teal-600 bg-teal-50/60 ring-1 ring-teal-600"
-                              : "border-slate-200 bg-white hover:bg-slate-50"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span
-                              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border ${meta.color}`}
-                            >
-                              <Icon className="h-3.5 w-3.5" />
-                            </span>
-                            <span className="text-[10px] font-bold text-emerald-700">
-                              {peer.latencyMs ? `${peer.latencyMs}ms` : "ready"}
-                            </span>
-                          </div>
-                          <div className="mt-2 text-xs font-bold text-slate-900">
-                            {peer.label}
-                          </div>
-                          <div className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">
-                            {peer.description}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={consulting || activePeerObjects.length === 0}
-                  onClick={handleStartConsult}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-50"
-                >
-                  {consulting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Running 2-Stage Peer Agent Consultation...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4" />
-                      Find Support &amp; Consult Peers ({activePeerObjects.length})
-                    </>
-                  )}
-                </button>
+              {/* Simple peer chips */}
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {discovering ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Finding peers...
+                  </span>
+                ) : (
+                  peers.map((peer) => {
+                    const meta = PEER_META[peer.linkId];
+                    const Icon = meta.icon;
+                    const active = selectedPeers.has(peer.linkId);
+                    return (
+                      <button
+                        key={peer.linkId}
+                        type="button"
+                        onClick={() => togglePeer(peer.linkId)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? "border-teal-600 bg-teal-50 text-teal-900"
+                            : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {meta.short}
+                      </button>
+                    );
+                  })
+                )}
               </div>
+
+              <button
+                type="button"
+                disabled={consulting || activePeerObjects.length === 0}
+                onClick={handleStartConsult}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-50"
+              >
+                {consulting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Consulting Peer Agents...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    Get Help ({activePeerObjects.length} Peers)
+                  </>
+                )}
+              </button>
             </div>
 
-            {/* Synthesized Action Plan + Exports */}
+            {/* Clean Action Plan */}
             {plan && (
-              <div className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                      <CheckCircle2 className="h-4 w-4" />
-                      Unified Action Plan Ready
+              <div className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900">
+                        {plan.title}
+                      </h2>
+                      <p className="text-[11px] text-slate-500">{plan.overview}</p>
                     </div>
-                    <h2 className="mt-1 text-lg font-extrabold text-slate-900">
-                      {plan.title}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-600">{plan.overview}</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[10px] font-semibold text-slate-600">
-                      {plan.providerUsed}
-                    </span>
+                  <div className="flex items-center gap-1.5">
                     <button
+                      type="button"
                       onClick={exportMarkdownPlan}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
                     >
-                      <Download className="h-3 w-3" /> Plan .md
+                      <Download className="h-3 w-3" /> Plan
                     </button>
                     <button
+                      type="button"
                       onClick={exportPrivacyReceipt}
-                      className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-800 hover:bg-teal-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 hover:bg-teal-100"
                     >
-                      <FileJson className="h-3 w-3" /> Audit Receipt
+                      <FileJson className="h-3 w-3" /> Receipt
                     </button>
                   </div>
                 </div>
 
                 {plan.chainedHandoffNote && (
-                  <div className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 text-xs text-teal-900">
-                    <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
-                    <span>
-                      <strong>2-Stage Peer Handoff Completed:</strong>{" "}
-                      {plan.chainedHandoffNote}
-                    </span>
+                  <div className="rounded-lg bg-teal-50 px-3 py-2 text-xs font-medium text-teal-900">
+                    <strong>2-Stage Handoff:</strong> {plan.chainedHandoffNote}
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-3">
                   {plan.peerResults.map((pr) => {
                     const meta = PEER_META[pr.peerId];
                     const Icon = meta.icon;
@@ -806,39 +705,32 @@ export default function HomePage() {
                         key={pr.peerId}
                         className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border ${meta.color}`}
+                              className={`inline-flex h-6 w-6 items-center justify-center rounded-md border ${meta.badge}`}
                             >
                               <Icon className="h-3.5 w-3.5" />
                             </span>
-                            <div>
-                              <div className="text-xs font-bold text-slate-900">
-                                {pr.label}
-                              </div>
-                              <div className="text-[11px] font-semibold text-slate-700">
-                                {pr.headline}
-                              </div>
-                            </div>
+                            <span className="text-xs font-bold text-slate-900">
+                              {pr.label}
+                            </span>
                           </div>
                           <span className="text-[10px] font-semibold text-slate-500">
-                            {pr.blockedFields.length} blocked · {pr.sharedFields.length}{" "}
-                            shared · {pr.latencyMs}ms
+                            {pr.blockedFields.length} blocked · {pr.latencyMs}ms
                           </span>
                         </div>
-
-                        <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                          {pr.summary}
+                        <p className="mt-2 text-xs font-semibold text-slate-800">
+                          {pr.headline}
                         </p>
-
-                        <ul className="mt-3 space-y-1.5">
+                        <p className="mt-1 text-xs text-slate-600">{pr.summary}</p>
+                        <ul className="mt-2.5 space-y-1">
                           {pr.actionItems.map((item, idx) => (
                             <li
                               key={idx}
-                              className="flex items-start gap-2 text-xs text-slate-800"
+                              className="flex items-start gap-2 text-xs text-slate-700"
                             >
-                              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
+                              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-teal-600" />
                               <span>{item}</span>
                             </li>
                           ))}
@@ -848,48 +740,35 @@ export default function HomePage() {
                   })}
                 </div>
 
-                {/* Follow-up negotiation chat */}
-                <div className="border-t border-slate-200 pt-4">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Ask a Follow-Up Question
-                  </h3>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    The Coordinator dynamically routes your question only to the relevant
-                    peer agent(s).
-                  </p>
-
-                  {followUps.length > 0 && (
-                    <div className="mt-3 space-y-2.5">
-                      {followUps.map((f) => (
-                        <div
-                          key={f.id}
-                          className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
-                        >
-                          <div className="font-bold text-slate-900">Q: {f.question}</div>
-                          <div className="mt-1 whitespace-pre-line text-slate-700">
-                            {f.answer}
-                          </div>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-semibold text-teal-800">
-                            <span>Routed to: {f.routedPeers.join(", ")}</span>
-                            <span className="text-slate-400">· {f.providerUsed}</span>
-                          </div>
-                        </div>
-                      ))}
+                {/* Simple follow-up input */}
+                <div className="border-t border-slate-100 pt-3">
+                  {followUps.map((f) => (
+                    <div
+                      key={f.id}
+                      className="mb-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+                    >
+                      <div className="font-bold text-slate-900">{f.question}</div>
+                      <div className="mt-1 whitespace-pre-line text-slate-700">
+                        {f.answer}
+                      </div>
+                      <div className="mt-1 text-[10px] font-semibold text-teal-700">
+                        Routed to: {f.routedPeers.join(", ")}
+                      </div>
                     </div>
-                  )}
-
-                  <div className="mt-3 flex gap-2">
+                  ))}
+                  <div className="flex gap-2">
                     <input
                       value={followUpInput}
                       onChange={(e) => setFollowUpInput(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleFollowUp()}
-                      placeholder="e.g., What documents should I bring to the legal clinic?"
+                      placeholder="Ask a follow-up question..."
                       className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:border-teal-600 focus:outline-none"
                     />
                     <button
+                      type="button"
                       disabled={followUpLoading || !followUpInput.trim()}
                       onClick={handleFollowUp}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
                     >
                       {followUpLoading ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -904,7 +783,7 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Right column: Animated Mesh Graph + Live Trace */}
+          {/* RIGHT: Clean Visual Mesh + Trace */}
           <div className="space-y-4 lg:col-span-5">
             <AgentMeshGraph status={mesh} />
             <AgentGraphView traces={traces} />
