@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   Radar,
   CheckCircle2,
@@ -64,6 +64,7 @@ export default function AgentLensPage() {
     )
   );
   const [approvedList, setApprovedList] = useState("city_area, household_size");
+  const [boundaryError, setBoundaryError] = useState<string | null>(null);
   const [boundaryResult, setBoundaryResult] = useState<ReturnType<
     typeof auditPayloadBoundary
   > | null>(null);
@@ -153,7 +154,7 @@ export default function AgentLensPage() {
     setTimeout(() => setCopiedKey(null), 1500);
   };
 
-  const inspectUrl = async (target: string) => {
+  const inspectUrl = useCallback(async (target: string) => {
     setLoading(true);
     setError(null);
     setUrlInput(target);
@@ -182,7 +183,7 @@ export default function AgentLensPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const inspectRaw = () => {
     setError(null);
@@ -194,8 +195,9 @@ export default function AgentLensPage() {
     }
   };
 
-  const runBoundaryTest = () => {
+  const runBoundaryTest = useCallback(() => {
     try {
+      setBoundaryError(null);
       const parsed = JSON.parse(testPayload) as Record<string, string>;
       const approved = approvedList
         .split(",")
@@ -208,10 +210,21 @@ export default function AgentLensPage() {
           "exact_street_address",
         ])
       );
-    } catch {
+    } catch (err) {
+      setBoundaryError(
+        err instanceof Error ? `Invalid payload JSON: ${err.message}` : "Invalid payload JSON"
+      );
       setBoundaryResult(null);
     }
-  };
+  }, [testPayload, approvedList]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const initialUrl = params.get("url") || "/agent-manifest.json";
+    inspectUrl(initialUrl);
+    runBoundaryTest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -235,7 +248,12 @@ export default function AgentLensPage() {
           {/* Studio Tabs */}
           <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             <button
-              onClick={() => setTab("inspector")}
+              type="button"
+              onClick={() => {
+                setTab("inspector");
+                inspectUrl(urlInput);
+                runBoundaryTest();
+              }}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
                 tab === "inspector"
                   ? "bg-teal-700 text-white"
@@ -431,6 +449,12 @@ export default function AgentLensPage() {
                     >
                       Run Boundary Guard Audit
                     </button>
+
+                    {boundaryError && (
+                      <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                        {boundaryError}
+                      </div>
+                    )}
 
                     {boundaryResult && (
                       <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">

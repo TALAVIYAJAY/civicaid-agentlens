@@ -108,7 +108,7 @@ export default function PeersPage() {
                   Manifest <ExternalLink className="h-3 w-3" />
                 </a>
                 <Link
-                  href="/agentlens"
+                  href={`/agentlens?url=${encodeURIComponent(peer.manifest_url)}`}
                   className="inline-flex flex-1 items-center justify-center rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800"
                 >
                   Inspect
