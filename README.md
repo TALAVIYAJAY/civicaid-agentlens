@@ -1,39 +1,39 @@
 # CivicAid + AgentLens
 
-> **Live Demo:** https://civicaid-agentlens-six.vercel.app
+> **Live Demo:** https://civicaid-agentlens-six.vercel.app  
+> **Reusable Package:** `packages/agent-lens/` (`@wwaw/agent-lens`, MIT)
 
-A privacy-first federated **Open Agentic Web** site (**CivicAid**) paired with a reusable, zero-dependency WWAW manifest validator and PII consent boundary guard (**`@wwaw/agent-lens`**).
+A privacy-first federated **Open Agentic Web** site (**CivicAid**) paired with a full **WWAW Developer Studio & PII Boundary Guard** (**AgentLens**), built for the **Open Agentic Web Challenge** (WWAW MVP Spec `0.1.0-mvp`).
 
-Built for the **Open Agentic Web Challenge** (WWAW MVP Spec v0.1.0-mvp).
+## What Makes It Stand Out
 
-## Highlights
+1. **Live Animated Agent Mesh Topology (`/`):** Real-time SVG graph (`Browser → CivicAid Hub → Consent Gate → Legal Aid → Housing Help / Food Relief`) showing active pulses, PII blocks, and chained handoffs.
+2. **True 2-Stage Peer-to-Peer Chained Handoff:** *Legal Aid* classifies notice risk first and passes a **sanitized, zero-PII signal** directly into *Housing Help* to prioritize eviction-diversion programs.
+3. **Explicit Consent Gate & Zero Server Database:** No login wall and no central DB. High-risk fields (`ssn`, `exact_street_address`) are hard-blocked by `peer_policy`; sensitive PII (`email`, `phone`) is redacted by default.
+4. **Multilingual Citizen Support:** English, Hindi (हिन्दी), Gujarati (ગુજરાતી), and Kannada (ಕನ್ನಡ) responses across all peer agents.
+5. **Follow-Up Routing & Exports:** Multi-turn follow-up Q&A dynamically routed to relevant peer(s), plus one-click **Action Plan (`.md`)** and **Consent Audit Receipt (`.json`)** exports.
+6. **AgentLens Developer Studio (`/agentlens`):**
+   - **Inspector & PII Guard:** Validate *any* WWAW site URL or raw JSON (spec score, grade, CORS audit, `peer_policy`) + interactive PII boundary tester.
+   - **Visual Manifest Builder:** Build and download a Grade-A `agent-manifest.json`.
+   - **SVG README Compliance Badge Generator:** Generate an embeddable compliance badge for any hackathon repo.
+7. **BYOK + Hosted Free Demo:** Hosted `gemini-3.1-flash-lite` proxy (rate-limited, server-side key only) + direct browser BYOK (**Gemini**, **Mozilla Otari**, **OpenAI-compatible**) + offline deterministic fallback.
+8. **Automated Spec Tests & GitHub Actions CI:** `npm test` verifies hub manifest, all 3 peer manifests, `links.json` resolution, `runtime.js` exports, and wildcard CORS headers.
 
-- **Conforming Open Agentic Website:** Publishes `/agent-manifest.json`, `/links.json`, `/runtime.js` (pure ES module), and `/networks/civicaid-hub.json` with wildcard CORS enabled via `vercel.json`.
-- **3 Federated Peer Agent Sites:** Independent peer manifests & networks under `/peers/housing/`, `/peers/legal/`, and `/peers/relief/`, each enforcing `peer_policy.mode: "consent-required"` and `rejected_fields`.
-- **Explicit Consent Gate & Zero Server Database:** No email/password login wall and no central DB. Visitors approve or redact every outbound field before it crosses to a peer site.
-- **BYOK + Hosted Free Demo:** Supports Hosted Gemini (via rate-limited server-side `/api/llm`), direct BYOK **Gemini**, **Mozilla Otari**, **OpenAI-compatible**, and automatic offline simulation fallback.
-- **Reusable Bonus Tool — `@wwaw/agent-lens` (`packages/agent-lens/`):** Open-source MIT package and live `/agentlens` studio to validate any WWAW site URL/JSON, audit CORS & `peer_policy`, and test PII boundary redaction.
-
-## Local Development
+## Quickstart
 
 ```bash
 npm install
-cp .env.example .env.local   # optional: add GEMINI_API_KEY
+npm test
 npm run dev
 ```
 
-## Production Build
-
-```bash
-npm run build
-npm start
-```
+*(Optional: copy `.env.example` to `.env.local` to supply your own server-side `GEMINI_API_KEY`. Without it, Demo Mode and browser BYOK work out of the box.)*
 
 ## Deploy on Vercel
 
-1. Import this GitHub repository in Vercel.
-2. Add optional environment variable `GEMINI_API_KEY` (server-side only — never use `NEXT_PUBLIC_`).
-3. Deploy. All WWAW manifests and `/runtime.js` are served over HTTPS with `Access-Control-Allow-Origin: *`.
+1. Import this GitHub repo in Vercel.
+2. Add optional server-side environment variable `GEMINI_API_KEY` (never use `NEXT_PUBLIC_`).
+3. Deploy. All manifests and `/runtime.js` are served over HTTPS with `Access-Control-Allow-Origin: *`.
 
 ## License
 

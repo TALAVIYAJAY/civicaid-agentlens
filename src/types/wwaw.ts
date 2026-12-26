@@ -1,5 +1,7 @@
 export type PeerId = "housing_help" | "legal_aid" | "food_relief";
 
+export type SupportedLanguage = "en" | "hi" | "gu" | "kn";
+
 export type InferenceMode =
   | "hosted-gemini"
   | "byok-gemini"
@@ -66,7 +68,15 @@ export interface TraceEvent {
   timestamp: string;
   source: string;
   target: string;
-  type: "discovery" | "consent" | "blocked_pii" | "peer_call" | "synthesis" | "error";
+  type:
+    | "discovery"
+    | "consent"
+    | "blocked_pii"
+    | "peer_call"
+    | "handoff"
+    | "followup"
+    | "synthesis"
+    | "error";
   status: "ok" | "warn" | "blocked";
   summary: string;
   latencyMs?: number;
@@ -84,6 +94,7 @@ export interface PeerConsultationResult {
   blockedFields: string[];
   providerUsed: string;
   latencyMs: number;
+  handoffSignal?: string;
 }
 
 export interface CitizenCaseData {
@@ -103,8 +114,30 @@ export interface CitizenCaseData {
 export interface ActionPlanResult {
   title: string;
   overview: string;
+  language: SupportedLanguage;
   peerResults: PeerConsultationResult[];
   orderedNextSteps: string[];
   providerUsed: string;
   createdAt: string;
+  chainedHandoffNote?: string;
+}
+
+export interface FollowUpEntry {
+  id: string;
+  question: string;
+  answer: string;
+  routedPeers: PeerId[];
+  providerUsed: string;
+  timestamp: string;
+}
+
+export interface MeshNodeStatus {
+  browser: "idle" | "active" | "done";
+  hub: "idle" | "active" | "done";
+  consent: "idle" | "waiting" | "blocked" | "done";
+  legal_aid: "idle" | "active" | "done";
+  housing_help: "idle" | "active" | "done";
+  food_relief: "idle" | "active" | "done";
+  handoffActive: boolean;
+  blockedPiiCount: number;
 }
