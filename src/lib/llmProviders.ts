@@ -74,8 +74,9 @@ async function callDirectGemini(
   systemPrompt: string,
   userPrompt: string
 ): Promise<LlmResult> {
+  const targetModel = model || "gemini-3.1-flash-lite";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model || "gemini-3.1-flash-lite"
+    targetModel
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(endpoint, {
@@ -84,7 +85,14 @@ async function callDirectGemini(
     body: JSON.stringify({
       system_instruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: { temperature: 0.35, maxOutputTokens: 700 },
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 500,
+        responseMimeType: "application/json",
+        ...(targetModel.includes("gemini-3")
+          ? { thinkingConfig: { thinkingLevel: "minimal" } }
+          : {}),
+      },
     }),
   });
 
@@ -135,18 +143,26 @@ async function callOpenAiCompatible(
 async function invokeConfiguredLlm(
   systemPrompt: string,
   userPrompt: string,
-  config: InferenceConfig
+  config: InferenceConfig,
+  jsonMode = true
 ): Promise<LlmResult | null> {
   try {
     if (config.mode === "hosted-gemini") {
-      const res = await fetch("/api/llm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemPrompt, userPrompt }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return { text: data.text, providerUsed: data.provider || "hosted-gemini" };
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 14000);
+      try {
+        const res = await fetch("/api/llm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ systemPrompt, userPrompt, jsonMode }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          return { text: data.text, providerUsed: data.provider || "hosted-gemini" };
+        }
+      } finally {
+        clearTimeout(timeout);
       }
     } else if (config.mode === "byok-gemini" && config.apiKey.trim()) {
       return await callDirectGemini(
@@ -239,7 +255,7 @@ export async function runPeerInference(params: {
     .filter(Boolean)
     .join("\n");
 
-  const result = await invokeConfiguredLlm(systemPrompt, userPrompt, config);
+  const result = await invokeConfiguredLlm(systemPrompt, userPrompt, config, true);
   const rawText =
     result?.text ??
     buildDemoPeerResponse(peerId, situation, sharedFields, language, upstreamSignal);
@@ -326,7 +342,7 @@ export async function runFollowUpInference(params: {
     `Follow-up question: ${question}`,
   ].join("\n");
 
-  const result = await invokeConfiguredLlm(systemPrompt, userPrompt, config);
+  const result = await invokeConfiguredLlm(systemPrompt, userPrompt, config, false);
   if (result?.text) {
     return { answer: result.text, providerUsed: result.providerUsed };
   }

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
+export const maxDuration = 30;
+
 // Best-effort in-memory per-IP rate limiter for serverless warm instances
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT_MAX = 30;
@@ -43,7 +45,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: { systemPrompt?: string; userPrompt?: string; model?: string };
+  let body: { systemPrompt?: string; userPrompt?: string; model?: string; jsonMode?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -61,10 +63,14 @@ export async function POST(req: NextRequest) {
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+
   try {
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         system_instruction: systemPrompt
           ? { parts: [{ text: systemPrompt }] }
@@ -72,7 +78,11 @@ export async function POST(req: NextRequest) {
         contents: [{ role: "user", parts: [{ text: userPrompt }] }],
         generationConfig: {
           temperature: 0.35,
-          maxOutputTokens: 700,
+          maxOutputTokens: 500,
+          ...(body.jsonMode !== false ? { responseMimeType: "application/json" } : {}),
+          ...(model.includes("gemini-3")
+            ? { thinkingConfig: { thinkingLevel: "minimal" } }
+            : {}),
         },
       }),
     });
@@ -100,10 +110,16 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ text, provider: `hosted-gemini (${model})` });
-  } catch {
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "AbortError";
     return NextResponse.json(
-      { error: "Failed to reach Gemini API", fallback: true },
-      { status: 502 }
+      {
+        error: isTimeout ? "Gemini request timed out (12s)" : "Failed to reach Gemini API",
+        fallback: true,
+      },
+      { status: isTimeout ? 504 : 502 }
     );
+  } finally {
+    clearTimeout(timeout);
   }
 }
