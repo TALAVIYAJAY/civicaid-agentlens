@@ -511,7 +511,7 @@ export default function HomePage() {
               </h1>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
                 CivicAid discovers 3 conforming peer sites (Housing, Legal Aid, and Food
-                Relief), runs a **2-stage Legal → Housing chained handoff** with zero
+                Relief), runs a <strong>2-stage Legal → Housing chained handoff</strong> with zero
                 PII leakage, supports 4 languages, and streams every cross-site call
                 into <strong className="text-slate-900">AgentLens</strong>.
               </p>
