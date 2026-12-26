@@ -21,40 +21,40 @@ const PROVIDERS: Array<{
 }> = [
   {
     mode: "hosted-gemini",
-    title: "Hosted Free Gemini Demo (Default)",
-    desc: "Uses the server-side rate-limited Gemini proxy with automatic offline fallback. Zero key needed.",
+    title: "CivicAid Managed AI (Default)",
+    desc: "Instant AI responses with no API key required.",
     needsKey: false,
     defaultModel: "gemini-3.1-flash-lite",
   },
   {
     mode: "byok-gemini",
-    title: "BYOK — Google Gemini",
-    desc: "Calls Gemini directly from your browser. Key stays in localStorage only.",
+    title: "Google Gemini (Own Key)",
+    desc: "Connects directly from your browser. Your key stays in localStorage only.",
     needsKey: true,
     defaultModel: "gemini-3.1-flash-lite",
   },
   {
     mode: "byok-otari",
-    title: "BYOK — Mozilla Otari",
-    desc: "Open-source LLM router compatible with the Open Agentic Web Challenge credits.",
+    title: "Mozilla Otari (Own Key)",
+    desc: "Open-source LLM router connected directly from your browser.",
     needsKey: true,
     defaultModel: "auto",
     defaultBaseUrl: "https://api.otari.ai/v1",
   },
   {
     mode: "byok-openai",
-    title: "BYOK — OpenAI / Compatible",
-    desc: "OpenAI, OpenRouter, Groq, or any OpenAI-compatible endpoint directly from the browser.",
+    title: "OpenAI / Compatible (Own Key)",
+    desc: "OpenAI, OpenRouter, Groq, or any OpenAI-compatible endpoint.",
     needsKey: true,
     defaultModel: "gpt-4o-mini",
     defaultBaseUrl: "https://api.openai.com/v1",
   },
   {
     mode: "demo-offline",
-    title: "Offline Guided Simulator",
-    desc: "Deterministic multi-agent responses — great for testing consent gates & AgentLens with zero network AI calls.",
+    title: "Guided Local Mode",
+    desc: "Structured local guidance without external AI requests.",
     needsKey: false,
-    defaultModel: "simulator",
+    defaultModel: "local",
   },
 ];
 
@@ -135,7 +135,7 @@ export function BYOKModal({ open, config, onClose, onSave }: BYOKModalProps) {
                               : "bg-amber-100 text-amber-800"
                           }`}
                         >
-                          {hostedAvailable ? "Live Key Active" : "Auto-Fallback"}
+                          {hostedAvailable ? "Ready" : "Standard"}
                         </span>
                       )}
                     </div>

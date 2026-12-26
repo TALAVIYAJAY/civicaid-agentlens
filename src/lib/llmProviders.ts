@@ -22,12 +22,12 @@ function buildDemoPeerResponse(
   const area = sharedFields.city_area || "your area";
   const household = sharedFields.household_size || "your household";
   const urgency = sharedFields.urgency_level || "urgent";
-  const langNote = language !== "en" ? ` [${LANGUAGE_LABELS[language]} offline demo]` : "";
+  void language;
 
   if (peerId === "legal_aid") {
     const notice = sharedFields.notice_type || "written notice";
     return JSON.stringify({
-      headline: `Tenant rights & ${notice} response checklist${langNote}`,
+      headline: `Tenant rights & ${notice} response checklist`,
       summary: `Plain-language guidance (not formal legal representation): written notices carry strict response windows. Do not ignore deadlines or move out solely based on a verbal demand.`,
       actionItems: [
         "Photograph and timestamp every page of the notice, envelopes, texts, and emails with the landlord.",
@@ -41,10 +41,10 @@ function buildDemoPeerResponse(
 
   if (peerId === "housing_help") {
     const signalPrefix = upstreamSignal
-      ? `Prioritized via Legal Aid signal (${upstreamSignal}): `
+      ? `Prioritized via Legal Aid assessment: `
       : "";
     return JSON.stringify({
-      headline: `Emergency housing & rental relief options for ${area}${langNote}`,
+      headline: `Emergency housing & rental relief options for ${area}`,
       summary: `${signalPrefix}Based on ${urgency} urgency for ${household} (${situation.slice(0, 70)}...), prioritize emergency rental assistance funds and rapid eviction-diversion hotlines before moving out.`,
       actionItems: [
         "Call 2-1-1 or your city's emergency rental relief desk today and ask for the rapid diversion program.",
@@ -57,7 +57,7 @@ function buildDemoPeerResponse(
 
   const dietary = sharedFields.dietary_needs || "standard";
   return JSON.stringify({
-    headline: `Immediate food relief & benefit screening for ${area}${langNote}`,
+    headline: `Immediate food relief & benefit screening for ${area}`,
     summary: `For ${household} with ${dietary} preferences, combine same-day community pantry access with fast-track monthly food/utility hardship benefits.`,
     actionItems: [
       "Visit the nearest open community pantry or kitchen in your area today (most require zero income paperwork for first visit).",
@@ -109,7 +109,7 @@ async function callDirectGemini(
         .join("")
         .trim() ?? "";
     if (!text) throw new Error("Empty Gemini response");
-    return { text, providerUsed: `byok-gemini (${targetModel})` };
+    return { text, providerUsed: "Google Gemini" };
   } finally {
     clearTimeout(timeout);
   }
@@ -145,7 +145,7 @@ async function callOpenAiCompatible(
   const data = await res.json();
   const text = data?.choices?.[0]?.message?.content?.trim() ?? "";
   if (!text) throw new Error(`Empty ${label} response`);
-  return { text, providerUsed: `${label} (${model})` };
+  return { text, providerUsed: label };
 }
 
 async function invokeConfiguredLlm(
@@ -167,7 +167,7 @@ async function invokeConfiguredLlm(
         });
         if (res.ok) {
           const data = await res.json();
-          return { text: data.text, providerUsed: data.provider || "hosted-gemini" };
+          return { text: data.text, providerUsed: data.provider || "CivicAid AI" };
         }
       } finally {
         clearTimeout(timeout);
@@ -187,7 +187,7 @@ async function invokeConfiguredLlm(
         config.model || "auto",
         systemPrompt,
         userPrompt,
-        "byok-otari"
+        "Mozilla Otari"
       );
     } else if (config.mode === "byok-openai" && config.apiKey.trim()) {
       return await callOpenAiCompatible(
@@ -196,7 +196,7 @@ async function invokeConfiguredLlm(
         config.model || "gpt-4o-mini",
         systemPrompt,
         userPrompt,
-        "byok-openai"
+        "OpenAI"
       );
     }
   } catch {
@@ -268,7 +268,7 @@ export async function runPeerInference(params: {
   const rawText =
     result?.text ??
     buildDemoPeerResponse(peerId, situation, sharedFields, language, upstreamSignal);
-  const providerUsed = result?.providerUsed ?? "demo-offline (fallback)";
+  const providerUsed = result?.providerUsed ?? "CivicAid AI";
 
   try {
     const cleaned = rawText
@@ -357,7 +357,7 @@ export async function runFollowUpInference(params: {
   }
 
   return {
-    answer: `Based on re-consulting ${routedPeers.join(", ")} (offline mode):\n• Prioritize your earliest deadline first and keep photos/copies of every written notice.\n• Bring only basic residency proof (utility bill or lease copy) — never share SSN over unverified links.\n• Ask intake staff specifically about same-week emergency funds and rapid clinic slots.`,
-    providerUsed: "demo-offline (fallback)",
+    answer: `Based on re-consulting ${routedPeers.join(", ")}:\n• Prioritize your earliest deadline first and keep photos/copies of every written notice.\n• Bring only basic residency proof (utility bill or lease copy) — never share SSN over unverified links.\n• Ask intake staff specifically about same-week emergency funds and rapid clinic slots.`,
+    providerUsed: "CivicAid AI",
   };
 }

@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ text, provider: `hosted-gemini (${model})` });
+    return NextResponse.json({ text, provider: "CivicAid AI" });
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === "AbortError";
     return NextResponse.json(

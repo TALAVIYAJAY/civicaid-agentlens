@@ -11,11 +11,11 @@ interface NavbarProps {
 }
 
 const MODE_LABELS: Record<string, string> = {
-  "hosted-gemini": "Hosted Gemini",
-  "byok-gemini": "BYOK Gemini",
-  "byok-otari": "BYOK Otari",
-  "byok-openai": "BYOK OpenAI",
-  "demo-offline": "Demo Mode",
+  "hosted-gemini": "AI Settings",
+  "byok-gemini": "Google Gemini",
+  "byok-otari": "Mozilla Otari",
+  "byok-openai": "OpenAI",
+  "demo-offline": "Guided Mode",
 };
 
 export function Navbar({ inferenceConfig, onOpenByok }: NavbarProps) {
@@ -41,7 +41,7 @@ export function Navbar({ inferenceConfig, onOpenByok }: NavbarProps) {
                 CivicAid <span className="text-teal-700">+ AgentLens</span>
               </div>
               <div className="text-[11px] font-medium text-slate-500">
-                Open Agentic Web · WWAW MVP
+                Open Agentic Web
               </div>
             </div>
           </Link>
