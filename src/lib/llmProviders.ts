@@ -72,39 +72,47 @@ async function callDirectGemini(
   apiKey: string,
   model: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  jsonMode = true
 ): Promise<LlmResult> {
   const targetModel = model || "gemini-3.1-flash-lite";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     targetModel
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 500,
-        responseMimeType: "application/json",
-        ...(targetModel.includes("gemini-3")
-          ? { thinkingConfig: { thinkingLevel: "minimal" } }
-          : {}),
-      },
-    }),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 14000);
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.35,
+          maxOutputTokens: 500,
+          ...(jsonMode ? { responseMimeType: "application/json" } : {}),
+          ...(targetModel.includes("gemini-3")
+            ? { thinkingConfig: { thinkingLevel: "minimal" } }
+            : {}),
+        },
+      }),
+    });
 
-  if (!res.ok) throw new Error(`Direct Gemini error (${res.status})`);
-  const data = await res.json();
-  const text =
-    data?.candidates?.[0]?.content?.parts
-      ?.map((p: { text?: string }) => p.text ?? "")
-      .join("")
-      .trim() ?? "";
-  if (!text) throw new Error("Empty Gemini response");
-  return { text, providerUsed: `byok-gemini (${model || "gemini-3.1-flash-lite"})` };
+    if (!res.ok) throw new Error(`Direct Gemini error (${res.status})`);
+    const data = await res.json();
+    const text =
+      data?.candidates?.[0]?.content?.parts
+        ?.map((p: { text?: string }) => p.text ?? "")
+        .join("")
+        .trim() ?? "";
+    if (!text) throw new Error("Empty Gemini response");
+    return { text, providerUsed: `byok-gemini (${targetModel})` };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function callOpenAiCompatible(
@@ -169,7 +177,8 @@ async function invokeConfiguredLlm(
         config.apiKey.trim(),
         config.model || "gemini-3.1-flash-lite",
         systemPrompt,
-        userPrompt
+        userPrompt,
+        jsonMode
       );
     } else if (config.mode === "byok-otari" && config.apiKey.trim()) {
       return await callOpenAiCompatible(
