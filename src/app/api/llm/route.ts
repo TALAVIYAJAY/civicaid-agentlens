@@ -20,7 +20,7 @@ function checkRateLimit(ip: string): boolean {
 export async function GET() {
   return NextResponse.json({
     hostedGeminiAvailable: Boolean(process.env.GEMINI_API_KEY?.trim()),
-    defaultModel: process.env.GEMINI_MODEL || "gemini-2.0-flash",
+    defaultModel: process.env.GEMINI_MODEL || "gemini-3.1-flash-lite",
     rateLimitPerHour: RATE_LIMIT_MAX,
   });
 }
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "userPrompt is required" }, { status: 400 });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;

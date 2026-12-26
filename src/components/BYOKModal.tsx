@@ -24,14 +24,14 @@ const PROVIDERS: Array<{
     title: "Hosted Free Gemini Demo (Default)",
     desc: "Uses the server-side rate-limited Gemini proxy with automatic offline fallback. Zero key needed.",
     needsKey: false,
-    defaultModel: "gemini-2.0-flash",
+    defaultModel: "gemini-3.1-flash-lite",
   },
   {
     mode: "byok-gemini",
     title: "BYOK — Google Gemini",
     desc: "Calls Gemini directly from your browser. Key stays in localStorage only.",
     needsKey: true,
-    defaultModel: "gemini-2.0-flash",
+    defaultModel: "gemini-3.1-flash-lite",
   },
   {
     mode: "byok-otari",

@@ -5,7 +5,7 @@ const INFERENCE_KEY = "civicaid_inference_config_v1";
 export const DEFAULT_INFERENCE_CONFIG: InferenceConfig = {
   mode: "hosted-gemini",
   apiKey: "",
-  model: "gemini-2.0-flash",
+  model: "gemini-3.1-flash-lite",
   baseUrl: "",
 };
 
@@ -18,7 +18,7 @@ export function loadInferenceConfig(): InferenceConfig {
     return {
       mode: parsed.mode ?? "hosted-gemini",
       apiKey: parsed.apiKey ?? "",
-      model: parsed.model ?? "gemini-2.0-flash",
+      model: parsed.model ?? "gemini-3.1-flash-lite",
       baseUrl: parsed.baseUrl ?? "",
     };
   } catch {

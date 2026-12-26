@@ -1,5 +1,7 @@
 # CivicAid + AgentLens
 
+> **Live Demo:** https://civicaid-agentlens-six.vercel.app
+
 A privacy-first federated **Open Agentic Web** site (**CivicAid**) paired with a reusable, zero-dependency WWAW manifest validator and PII consent boundary guard (**`@wwaw/agent-lens`**).
 
 Built for the **Open Agentic Web Challenge** (WWAW MVP Spec v0.1.0-mvp).

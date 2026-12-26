@@ -61,7 +61,7 @@ async function callDirectGemini(
   userPrompt: string
 ): Promise<LlmResult> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model || "gemini-2.0-flash"
+    model || "gemini-3.1-flash-lite"
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(endpoint, {
@@ -82,7 +82,7 @@ async function callDirectGemini(
       .join("")
       .trim() ?? "";
   if (!text) throw new Error("Empty Gemini response");
-  return { text, providerUsed: `byok-gemini (${model || "gemini-2.0-flash"})` };
+  return { text, providerUsed: `byok-gemini (${model || "gemini-3.1-flash-lite"})` };
 }
 
 async function callOpenAiCompatible(
@@ -162,7 +162,7 @@ export async function runPeerInference(params: {
     } else if (config.mode === "byok-gemini" && config.apiKey.trim()) {
       result = await callDirectGemini(
         config.apiKey.trim(),
-        config.model || "gemini-2.0-flash",
+        config.model || "gemini-3.1-flash-lite",
         systemPrompt,
         userPrompt
       );
